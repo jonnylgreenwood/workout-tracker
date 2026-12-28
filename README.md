@@ -5,7 +5,7 @@ First slice: the gym workout screen, running on example workouts and saving in t
     npm install
     npm run dev      # develop
     npm test         # workout logic tests
-    npm run build    # output in dist/, ready for Cloudflare Pages
+    npm run build    # output in dist/; Cloudflare then runs: npx wrangler deploy (see wrangler.jsonc)
 
 Done: set completion and undo, skip, add/remove set, add/remove exercise (session only), supersets,
 rest timer, previous performance, history, resume, rotation, offline app shell, copy JSON backup.

@@ -1,0 +1,6 @@
+// Cloudflare Workers: serve the built site from dist/ as static files.
+{
+  "name": "workout-tracker",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist" }
+}
