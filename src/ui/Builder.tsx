@@ -8,7 +8,7 @@ import type { Update } from './store'
 const PROFILES: Record<Profile, string> = {
   weight_reps: 'Weight and reps', dumbbell: 'Dumbbells and reps', sled_full: 'Sled: base, plates, distance', reps: 'Reps only', duration: 'Time',
 }
-const STARTING: SetPlan = { weightKg: 20, reps: 10, baseKg: 20, addedKg: 0, distanceM: 20, seconds: 30 }
+const STARTING: SetPlan = { weightKg: 0, reps: 10, baseKg: 20, addedKg: 0, distanceM: 20, seconds: 30 }
 const input = 'mt-1 block min-h-12 w-full rounded-md border border-line bg-card px-3 text-base text-ink'
 
 export function Builder({ state, update, id, onDone }: { state: State; update: Update; id: string; onDone: () => void }) {
@@ -44,6 +44,8 @@ export function Builder({ state, update, id, onDone }: { state: State; update: U
         <input id="workout-name" className={input} value={workout.name} onChange={e => change(w => ({ ...w, name: e.target.value }))} />
       </label>
 
+      <p className="text-sm text-dim">A weight set to “last” is filled in from your last session.</p>
+
       {workout.items.map((item, n) => {
         const ex = state.library.find(e => e.id === item.exerciseId)
         if (!ex) return null
@@ -59,7 +61,7 @@ export function Builder({ state, update, id, onDone }: { state: State; update: U
                 <span className="w-5 shrink-0 pb-6 text-sm text-dim">{k + 1}</span>
                 {FIELDS[ex.profile].map(f => (
                   <div key={f.key} className="min-w-0 flex-1 text-center text-xs text-dim">
-                    <NumberField name={`${ex.name} set ${k + 1} ${f.label}`} value={set[f.key] ?? 0} choices={choicesFor(ex.profile, f.key)}
+                    <NumberField name={`${ex.name} set ${k + 1} ${f.label}`} value={set[f.key] ?? 0} choices={choicesFor(ex.profile, f.key)} zero={f.key === 'weightKg' ? 'last' : undefined}
                       onChange={v => setSets(n, sets => sets.map((s, i) => i === k ? { ...s, [f.key]: v } : s))} />
                     {f.label}
                   </div>

@@ -32,6 +32,14 @@ export function ensureStamps(s: State): State {
   return { ...s, stamps }
 }
 
+/** Adds starting content this device has never had. Anything deleted keeps its stamp, so stays deleted. */
+export function addStarters(s: State, library: State['library'], workouts: State['workouts']): State {
+  const unseen = <T extends { id: string }>(kind: Kind, have: T[], all: T[]) =>
+    all.filter(x => !s.stamps[`${kind}:${x.id}`] && !have.some(h => h.id === x.id))
+  return { ...s, library: [...s.library, ...unseen('exercise', s.library, library)],
+    workouts: [...s.workouts, ...unseen('workout', s.workouts, workouts)] }
+}
+
 function put<T extends { id: string }>(list: T[], id: string, value: T | undefined): T[] {
   if (!value) return list.filter(x => x.id !== id)
   return list.some(x => x.id === id) ? list.map(x => x.id === id ? value : x) : [...list, value]

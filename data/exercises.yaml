@@ -60,3 +60,48 @@ row:
   profile: weight_reps
   rest: 90
   description: Pull the handle to your stomach without leaning back.
+
+bikeerg:
+  name: BikeErg warm-up
+  profile: duration
+  rest: 0
+  description: 5 to 10 minutes to warm your legs up.
+
+legpress:
+  name: Leg press
+  profile: weight_reps
+  rest: 90
+  description: High reps to really get the legs working.
+
+goblet:
+  name: Goblet squat (1.5 reps)
+  profile: weight_reps
+  rest: 90
+  description: "One rep: all the way down, halfway up, back down, then all the way up."
+
+lunge:
+  name: Dumbbell walking lunge
+  profile: dumbbell
+  rest: 90
+  description: Reps are the total for both legs.
+
+legext:
+  name: Leg extension
+  profile: weight_reps
+  rest: 90
+
+hamcurl:
+  name: Lying hamstring curl
+  profile: weight_reps
+  rest: 90
+
+bulgarian:
+  name: Bulgarian split squat
+  profile: dumbbell
+  rest: 90
+  description: Rear foot elevated if possible. Reps are for each side.
+
+calf:
+  name: Calf raise machine
+  profile: weight_reps
+  rest: 90

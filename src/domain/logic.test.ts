@@ -79,12 +79,14 @@ suite('superset order', () => {
 })
 
 suite('starting values', () => {
-  it('starts from last time without increasing anything', () => {
+  it('uses the plan, and last time only where the plan is blank', () => {
     const s = upper()
     s.exercises[0].sets[0] = { ...s.exercises[0].sets[0], status: 'done', actual: { weightKg: 52.5, reps: 11 } }
-    const next = startSession(workouts[0], library, 5000, [finish(s, 'completed', 2000)])
-    expect(next.exercises[0].sets[0].actual).toEqual({ weightKg: 52.5, reps: 11 })
-    expect(next.exercises[0].sets[1].actual).toEqual({ weightKg: 55, reps: 10 })
-    expect(next.exercises[0].sets[0].restSec).toBe(90)
+    const history = [finish(s, 'completed', 2000)]
+    expect(startSession(workouts[0], library, 5000, history).exercises[0].sets[0].actual).toEqual({ weightKg: 50, reps: 12 })
+    const blank = { ...workouts[0], items: [{ exerciseId: 'bench', sets: [{ reps: 15 }, { weightKg: 0, reps: 10 }] }] }
+    const next = startSession(blank, library, 5000, history).exercises[0].sets
+    expect(next[0].actual).toEqual({ weightKg: 52.5, reps: 15 })
+    expect(next[1].actual).toEqual({ reps: 10 })
   })
 })

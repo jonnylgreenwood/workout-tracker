@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { duplicateWorkout, move, toggleLink } from './builder'
 import { library, workouts } from './seed'
-import { ensureStamps, markSent, merge, pending, stamp } from './sync'
+import { addStarters, ensureStamps, markSent, merge, pending, stamp } from './sync'
 import type { State } from './types'
 
 const fresh = (): State => ensureStamps({ version: 1, history: [], current: 0, nextWorkoutId: 'upper-a', library, workouts, stamps: {} })
@@ -35,7 +35,7 @@ describe('sync', () => {
     const sync = server()
     const a = fresh()
     sync(stamp(a, { ...a, workouts: a.workouts.slice(1) }, 100))
-    expect(sync(fresh()).workouts.map(w => w.id)).toEqual(['lower-a', 'upper-b'])
+    expect(sync(fresh()).workouts.map(w => w.id)).toEqual(['lower-a', 'upper-b', 'pt-lower-body'])
   })
   it('keeps a change made while sending', () => {
     const s = rename(fresh(), 'one', 100)
@@ -56,5 +56,15 @@ describe('builder', () => {
     const copy = duplicateWorkout(workouts, 'upper-a')
     copy.items[0].sets[0].reps = 1
     expect(items[0].sets[0].reps).toBe(12)
+  })
+})
+
+describe('new starting content', () => {
+  it('reaches an existing device once, and stays deleted', () => {
+    const old = { ...fresh(), workouts: workouts.slice(0, 1), stamps: {} }
+    expect(addStarters(old, library, workouts).workouts).toHaveLength(workouts.length)
+    const a = fresh()
+    const deleted = stamp(a, { ...a, workouts: a.workouts.filter(w => w.id !== 'pt-lower-body') }, 100)
+    expect(addStarters(deleted, library, workouts).workouts.some(w => w.id === 'pt-lower-body')).toBe(false)
   })
 })

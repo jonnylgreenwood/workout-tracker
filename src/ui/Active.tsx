@@ -66,7 +66,7 @@ export function Active({ state, session, update, onHome }: { state: State; sessi
       const worked = group.some(e => e.sets[k].status === 'done')
       const closer = group[group.length - 1]
       return { ...st, active: { ...s, exercises }, current: next,
-        timer: worked && rest ? startTimer(closer.sets[k].restSec ?? closer.restSec, Date.now()) : st.timer }
+        timer: worked && rest && (closer.sets[k].restSec ?? closer.restSec) > 0 ? startTimer(closer.sets[k].restSec ?? closer.restSec, Date.now()) : st.timer }
     })
     setPicked(undefined)
   }

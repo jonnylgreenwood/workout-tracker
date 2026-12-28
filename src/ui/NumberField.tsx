@@ -4,7 +4,7 @@ import type { FieldKey, Profile } from '../domain/types'
 const range = (max: number, step: number) => Array.from({ length: Math.floor(max / step) + 1 }, (_, i) => i * step)
 
 /** A number chosen from a dropdown (a scroll wheel on iPhone), with typing as a fallback for odd values. */
-export function NumberField({ name, value, choices, onChange }: { name: string; value: number; choices: number[]; onChange: (v: number) => void }) {
+export function NumberField({ name, value, choices, onChange, zero }: { name: string; value: number; choices: number[]; onChange: (v: number) => void; zero?: string }) {
   const [typing, setTyping] = useState(false)
   const [draft, setDraft] = useState('')
   const box = 'h-11 w-full min-w-0 rounded-md border border-line bg-bg text-center text-lg font-bold text-ink'
@@ -24,7 +24,7 @@ export function NumberField({ name, value, choices, onChange }: { name: string; 
       onChange={e => {
         if (e.target.value === 'other') { setDraft(''); setTyping(true) } else onChange(Number(e.target.value))
       }}>
-      {options.map(n => <option key={n} value={n}>{n}</option>)}
+      {options.map(n => <option key={n} value={n}>{n === 0 && zero ? zero : n}</option>)}
       <option value="other">Other…</option>
     </select>
   )

@@ -2,13 +2,13 @@ import { useCallback, useEffect, useState } from 'react'
 import { get, set } from 'idb-keyval'
 import type { State } from '../domain/types'
 import { library, workouts } from '../domain/seed'
-import { ensureStamps, stamp } from '../domain/sync'
+import { addStarters, ensureStamps, stamp } from '../domain/sync'
 
 const KEY = 'workout-tracker'
 
 /** Fills in the starting workouts on a new device, and upgrades data saved by earlier versions. */
 function restore(saved?: Partial<State>): State {
-  return ensureStamps({ version: 1, history: [], current: 0, nextWorkoutId: workouts[0].id, library, workouts, stamps: {}, ...saved })
+  return ensureStamps(addStarters({ version: 1, history: [], current: 0, nextWorkoutId: workouts[0].id, library, workouts, stamps: {}, ...saved }, library, workouts))
 }
 
 /** Every change is written to IndexedDB at once; there is no save button. */

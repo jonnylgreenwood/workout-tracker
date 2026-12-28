@@ -30,12 +30,15 @@ export function makeExercise(ex: Exercise, sets: SetPlan[], superset?: string): 
     sets: sets.map(({ rest, ...v }) => newSet(v, rest ?? ex.restSec)) }
 }
 
-/** Each set starts from what was done last time, or the plan if there is nothing. Nothing is ever increased. */
+/** The plan is filled in. Anything it leaves blank (usually weight) comes from last time. */
 export function startSession(w: Workout, library: Exercise[], now: number, history: Session[] = []): Session {
   return { id: uid(), workoutId: w.id, workoutName: w.name, startedAt: now, status: 'active',
     exercises: w.items.filter(i => library.some(e => e.id === i.exerciseId)).map(i => {
       const last = previousSets(history, i.exerciseId)
-      return makeExercise(library.find(e => e.id === i.exerciseId)!, i.sets.map((s, n) => ({ ...s, ...last[n] })), i.superset)
+      return makeExercise(library.find(e => e.id === i.exerciseId)!, i.sets.map((s, n) => {
+        const { weightKg, ...plan } = s
+        return { ...last[n], ...plan, ...(weightKg ? { weightKg } : {}) }
+      }), i.superset)
     }) }
 }
 

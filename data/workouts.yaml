@@ -41,3 +41,24 @@
       sets: [{ count: 3, weightKg: 45, reps: 10 }]
     - exercise: incline
       sets: [{ count: 3, weightKg: 22, reps: 8 }]
+
+# From PT. Weights are left out, so they come from last time.
+- id: pt-lower-body
+  name: Lower Body
+  exercises:
+    - exercise: bikeerg
+      sets: [{ seconds: 300 }]
+    - exercise: legpress
+      sets: [{ count: 2, reps: 20 }, { count: 2, reps: 15 }, { reps: 10 }]
+    - exercise: goblet
+      sets: [{ count: 3, reps: 10 }]
+    - exercise: lunge
+      sets: [{ count: 2, reps: 24 }, { reps: 20 }]
+    - exercise: legext
+      sets: [{ reps: 20 }, { reps: 15 }, { reps: 12 }, { reps: 10 }]
+    - exercise: hamcurl
+      sets: [{ reps: 12 }, { reps: 10 }, { reps: 8 }]
+    - exercise: bulgarian
+      sets: [{ reps: 10 }, { reps: 8 }, { reps: 6 }]
+    - exercise: calf
+      sets: [{ reps: 20 }, { reps: 15 }, { reps: 12 }, { reps: 10 }]
