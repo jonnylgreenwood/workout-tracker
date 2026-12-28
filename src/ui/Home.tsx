@@ -1,12 +1,19 @@
 import { useState } from 'react'
 import type { Session, State } from '../domain/types'
 import { describe, startSession } from '../domain/logic'
-import { library, workouts } from '../domain/seed'
+import { newWorkout, duplicateWorkout } from '../domain/builder'
 import type { Update } from './store'
 
-export function Home({ state, update, onOpen }: { state: State; update: Update; onOpen: () => void }) {
+export function Home({ state, update, onOpen, onEdit }: { state: State; update: Update; onOpen: () => void; onEdit: (id: string) => void }) {
+  const { library, workouts } = state
   const [copied, setCopied] = useState('')
   const next = workouts.find(w => w.id === state.nextWorkoutId) ?? workouts[0]
+  const create = () => {
+    const w = newWorkout(workouts)
+    update(s => ({ ...s, workouts: [...s.workouts, w] }))
+    onEdit(w.id)
+  }
+  const copy = (id: string) => update(s => ({ ...s, workouts: [...s.workouts, duplicateWorkout(s.workouts, id)] }))
   const start = (id: string) => {
     const w = workouts.find(x => x.id === id)!
     update(s => ({ ...s, active: startSession(w, library, Date.now(), s.history), current: 0, timer: undefined }))
@@ -20,19 +27,26 @@ export function Home({ state, update, onOpen }: { state: State; update: Update; 
       <h1 className="text-2xl font-extrabold">Workouts</h1>
       {state.active
         ? <button className="btn !bg-go !text-bg min-h-16 text-lg" onClick={onOpen}>Resume {state.active.workoutName}</button>
-        : <button className="btn !bg-go !text-bg min-h-16 text-lg" onClick={() => start(next.id)}>Start {next.name} (next up)</button>}
+        : next && <button className="btn !bg-go !text-bg min-h-16 text-lg" onClick={() => start(next.id)}>Start {next.name} (next up)</button>}
 
       <ul className="flex flex-col gap-2">
         {workouts.map(w => (
-          <li key={w.id} className="flex items-center justify-between gap-3 rounded-md bg-card p-3">
-            <div className="min-w-0">
-              <div className="font-bold">{w.name}</div>
-              <div className="text-sm text-dim">{w.items.map(i => library.find(e => e.id === i.exerciseId)!.name).join(', ')}</div>
+          <li key={w.id} className="flex flex-col gap-2 rounded-md bg-card p-3">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="font-bold">{w.name || 'Unnamed workout'}</div>
+                <div className="text-sm text-dim">{w.items.map(i => library.find(e => e.id === i.exerciseId)?.name).filter(Boolean).join(', ') || 'No exercises yet'}</div>
+              </div>
+              <button className="btn" disabled={!!state.active || !w.items.length} onClick={() => start(w.id)}>Start</button>
             </div>
-            <button className="btn" disabled={!!state.active} onClick={() => start(w.id)}>Start</button>
+            <div className="flex gap-2">
+              <button className="btn" onClick={() => onEdit(w.id)}>Edit</button>
+              <button className="btn" onClick={() => copy(w.id)}>Duplicate</button>
+            </div>
           </li>
         ))}
       </ul>
+      <button className="btn" onClick={create}>New workout</button>
 
       <section className="flex flex-col gap-2">
         <h2 className="font-bold">History</h2>

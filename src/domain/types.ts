@@ -5,7 +5,7 @@ export type Values = Partial<Record<FieldKey, number>>
 export interface Exercise { id: string; name: string; profile: Profile; restSec: number; description?: string; notes?: string }
 export type SetPlan = Values & { rest?: number }
 export interface Workout {
-  id: string; name: string
+  id: string; name: string; order: number
   items: { exerciseId: string; sets: SetPlan[]; superset?: string }[]
 }
 
@@ -24,8 +24,12 @@ export interface Session {
   status: 'active' | 'completed' | 'abandoned'
   exercises: SessionExercise[]
 }
+export interface Stamp { at: number; dirty: boolean; deleted?: boolean }
 export interface Timer { durationMs: number; endsAt?: number; pausedMs?: number }
 export interface State {
   version: 1; active?: Session; history: Session[]; timer?: Timer
+  library: Exercise[]; workouts: Workout[]
+  /** When each synced record last changed, keyed "kind:id". */
+  stamps: Record<string, Stamp>
   current: number; nextWorkoutId: string; notes?: Record<string, string>
 }

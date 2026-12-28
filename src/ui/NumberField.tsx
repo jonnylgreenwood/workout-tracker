@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { FieldKey, Profile } from '../domain/types'
 
 const range = (max: number, step: number) => Array.from({ length: Math.floor(max / step) + 1 }, (_, i) => i * step)
 
@@ -32,10 +33,19 @@ export function NumberField({ name, value, choices, onChange }: { name: string; 
 const merge = (...lists: number[][]) => [...new Set(lists.flat())].sort((a, b) => a - b)
 export const REST_CHOICES = range(600, 15)
 export const CHOICES = {
+  rest: REST_CHOICES,
   weight: range(300, 2.5),
   dumbbell: merge(range(80, 1), range(80, 2.5)),
   reps: range(100, 1),
   sled: range(400, 2.5),
   metres: range(200, 5),
   seconds: range(600, 5),
+}
+
+export function choicesFor(profile: Profile, key: FieldKey): number[] {
+  if (key === 'reps') return CHOICES.reps
+  if (key === 'distanceM') return CHOICES.metres
+  if (key === 'seconds') return CHOICES.seconds
+  if (key !== 'weightKg') return CHOICES.sled
+  return profile === 'dumbbell' ? CHOICES.dumbbell : CHOICES.weight
 }

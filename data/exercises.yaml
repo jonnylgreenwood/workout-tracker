@@ -1,3 +1,4 @@
+# Starting content for a new device. After that, edit exercises and workouts in the app.
 # One entry per exercise. The key is its permanent id: rename "name" freely, but keep the key.
 # profile: weight_reps | dumbbell | sled_full | reps | duration
 # rest: default rest in seconds

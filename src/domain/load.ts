@@ -11,8 +11,8 @@ export function load(exerciseYaml: string, workoutYaml: string): { library: Exer
     if (!e.name || !FIELDS[e.profile] || !(e.rest >= 0)) throw new Error(`exercises.yaml: check name, profile and rest for "${id}"`)
     return { id, name: e.name, profile: e.profile, restSec: e.rest, description: e.description?.trim(), notes: e.notes?.trim() }
   })
-  const workouts = (parse(workoutYaml) as RawWorkout[]).map(w => ({
-    id: w.id, name: w.name,
+  const workouts = (parse(workoutYaml) as RawWorkout[]).map((w, order) => ({
+    id: w.id, name: w.name, order,
     items: w.exercises.map(i => {
       const ex = library.find(e => e.id === i.exercise)
       if (!ex) throw new Error(`workouts.yaml: "${w.name}" uses unknown exercise "${i.exercise}"`)

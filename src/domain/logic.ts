@@ -33,7 +33,7 @@ export function makeExercise(ex: Exercise, sets: SetPlan[], superset?: string): 
 /** Each set starts from what was done last time, or the plan if there is nothing. Nothing is ever increased. */
 export function startSession(w: Workout, library: Exercise[], now: number, history: Session[] = []): Session {
   return { id: uid(), workoutId: w.id, workoutName: w.name, startedAt: now, status: 'active',
-    exercises: w.items.map(i => {
+    exercises: w.items.filter(i => library.some(e => e.id === i.exerciseId)).map(i => {
       const last = previousSets(history, i.exerciseId)
       return makeExercise(library.find(e => e.id === i.exerciseId)!, i.sets.map((s, n) => ({ ...s, ...last[n] })), i.superset)
     }) }

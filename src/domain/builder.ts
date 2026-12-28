@@ -1,0 +1,39 @@
+import { uid } from './logic'
+import type { Workout } from './types'
+
+type Item = Workout['items'][number]
+
+export const newWorkout = (all: Workout[]): Workout =>
+  ({ id: uid(), name: 'New workout', order: Math.max(-1, ...all.map(w => w.order)) + 1, items: [] })
+
+export function duplicateWorkout(all: Workout[], id: string): Workout {
+  const w = all.find(x => x.id === id)!
+  return { ...structuredClone(w), id: uid(), name: `${w.name} copy`, order: newWorkout(all).order }
+}
+
+/** A superset is a run of neighbours sharing a letter. Relabels the runs A, B, … and clears lone members. */
+export function normalise(items: Item[], linked = items.map((x, n) => !!x.superset && items[n + 1]?.superset === x.superset)): Item[] {
+  let group = -1
+  return items.map((item, n) => {
+    const before = n > 0 && linked[n - 1]
+    const after = n < items.length - 1 && linked[n]
+    if (!before && after) group++
+    return { ...item, superset: before || after ? String.fromCharCode(65 + group) : undefined }
+  })
+}
+
+/** Join or separate an exercise and the one below it. */
+export function toggleLink(items: Item[], n: number): Item[] {
+  const linked = items.map((x, i) => !!x.superset && items[i + 1]?.superset === x.superset)
+  linked[n] = !linked[n]
+  return normalise(items, linked)
+}
+
+export function move(items: Item[], n: number, by: -1 | 1): Item[] {
+  const to = n + by
+  if (to < 0 || to >= items.length) return items
+  const out = [...items]
+  const [item] = out.splice(n, 1)
+  out.splice(to, 0, { ...item, superset: undefined })
+  return normalise(out)
+}

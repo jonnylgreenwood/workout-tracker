@@ -1,9 +1,8 @@
 import { Fragment, useEffect, useState } from 'react'
 import type { Session, SessionExercise, SessionSet, State } from '../domain/types'
 import { FIELDS, addSet, afterSet, describe, finish, makeExercise, nextInRotation, pages, previousSets, startTimer, totalKg, upNext } from '../domain/logic'
-import { library, workouts } from '../domain/seed'
 import type { Update } from './store'
-import { CHOICES, NumberField } from './NumberField'
+import { NumberField, choicesFor } from './NumberField'
 import { RestBar, unlockSound } from './RestBar'
 import { RestField } from './RestField'
 
@@ -76,11 +75,11 @@ export function Active({ state, session, update, onHome }: { state: State; sessi
     update(st => ({ ...st, active: undefined, timer: undefined, current: 0,
       history: [finish({ ...st.active!, exercises: st.active!.exercises.map(e => ({ ...e, notes: st.notes?.[e.exerciseId] ?? e.notes })) }, status, Date.now()), ...st.history],
       nextWorkoutId: status === 'completed'
-        ? nextInRotation(workouts.map(w => w.id), st.active!.workoutId, st.nextWorkoutId) : st.nextWorkoutId }))
+        ? nextInRotation(st.workouts.map(w => w.id), st.active!.workoutId, st.nextWorkoutId) : st.nextWorkoutId }))
   }
 
   const addExercise = (id: string) => {
-    const e = library.find(x => x.id === id)!
+    const e = state.library.find(x => x.id === id)!
     const blank = { weightKg: 20, reps: 10, baseKg: 20, addedKg: 0, distanceM: 20, seconds: 30 }
     const values = Object.fromEntries(FIELDS[e.profile].map(f => [f.key, blank[f.key]]))
     const n = session.exercises.length
@@ -146,7 +145,7 @@ export function Active({ state, session, update, onHome }: { state: State; sessi
                             {FIELDS[m.profile].map(f => (
                               <div key={f.key} className="w-16 min-w-0 shrink text-center text-xs text-dim">
                               <NumberField name={`${m.name} set ${n + 1} ${f.label}`} value={x.actual[f.key] ?? 0}
-                                choices={f.key === 'reps' ? CHOICES.reps : f.key === 'distanceM' ? CHOICES.metres : f.key === 'seconds' ? CHOICES.seconds : f.key !== 'weightKg' ? CHOICES.sled : m.profile === 'dumbbell' ? CHOICES.dumbbell : CHOICES.weight}
+                                choices={choicesFor(m.profile, f.key)}
                                 onChange={v => edit(s => ({ ...s, exercises: s.exercises.map(e => e.id !== m.id ? e : { ...e, sets: e.sets.map(y => y.id === x.id ? { ...y, actual: { ...y.actual, [f.key]: v } } : y) }) }))} />
                               {f.label}
                               </div>
@@ -192,7 +191,7 @@ export function Active({ state, session, update, onHome }: { state: State; sessi
       <div className="flex flex-col gap-2 border-t border-line pt-4">
         <select id="add-exercise" className="btn" value="" onChange={e => addExercise(e.target.value)} aria-label="Add an exercise">
           <option value="" disabled>Add an exercise…</option>
-          {library.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
+          {state.library.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
         </select>
         {ex && <button className="btn" disabled={hasDone} onClick={removeExercise}>{hasDone ? 'Has completed sets, so it stays' : `Remove ${ex.name}`}</button>}
         <button className="btn text-dim" onClick={() => setConfirm('abandon')}>Abandon workout</button>
