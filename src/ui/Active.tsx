@@ -1,0 +1,221 @@
+import { Fragment, useEffect, useState } from 'react'
+import type { Session, SessionExercise, SessionSet, State } from '../domain/types'
+import { FIELDS, addSet, afterSet, describe, finish, makeExercise, nextInRotation, pages, previousSets, startTimer, totalKg, upNext } from '../domain/logic'
+import { library, workouts } from '../domain/seed'
+import type { Update } from './store'
+import { CHOICES, NumberField } from './NumberField'
+import { RestBar, unlockSound } from './RestBar'
+import { RestField } from './RestField'
+
+export function Active({ state, session, update, onHome }: { state: State; session: Session; update: Update; onHome: () => void }) {
+  const i = Math.max(0, Math.min(state.current, session.exercises.length - 1))
+  const [picked, setPicked] = useState<string>()
+  const [confirm, setConfirm] = useState<'finish' | 'abandon'>()
+
+  // Keep the screen on while training, where the browser allows it.
+  useEffect(() => {
+    let lock: WakeLockSentinel | undefined, gone = false
+    const ask = () => navigator.wakeLock?.request('screen').then(l => { gone ? l.release() : (lock = l) }).catch(() => {})
+    ask()
+    document.addEventListener('visibilitychange', ask)
+    return () => { gone = true; document.removeEventListener('visibilitychange', ask); lock?.release() }
+  }, [])
+
+  const edit = (fn: (s: Session) => Session) => update(st => ({ ...st, active: fn(st.active!) }))
+  const screens = pages(session.exercises)
+  const page = Math.max(0, screens.findIndex(p => p.includes(i)))
+  const members = (screens[page] ?? []).map(n => session.exercises[n])
+  const superset = members.length > 1
+  // In a superset the round order decides what is next, unless a row has been tapped.
+  const chosen = members.find(m => m.sets.some(x => x.id === picked))
+  const up = superset ? upNext(session.exercises, screens[page]) : undefined
+  const ex: SessionExercise | undefined = chosen ?? (up ? session.exercises[up.n] : session.exercises[i])
+  const set = ex && (ex.sets.find(x => x.id === picked) ?? ex.sets.find(x => x.status === 'pending') ?? ex.sets.at(-1))
+
+  const editEx = (fn: (e: SessionExercise) => SessionExercise) =>
+    edit(s => ({ ...s, exercises: s.exercises.map(e => e.id === ex!.id ? fn(e) : e) }))
+  const editSet = (id: string, fn: (x: SessionSet) => SessionSet) =>
+    editEx(e => ({ ...e, sets: e.sets.map(x => x.id === id ? fn(x) : x) }))
+  const go = (n: number) => { setPicked(undefined); setConfirm(undefined); update(s => ({ ...s, current: n })) }
+
+
+  const rounds = Math.max(0, ...members.map(m => m.sets.length))
+  const round = ex && set ? ex.sets.indexOf(set) : 0
+  const code = (m: SessionExercise) => `${m.superset}${members.indexOf(m) + 1}`
+  const last = Object.fromEntries(members.map(m => [m.id, previousSets(state.history, m.exerciseId)]))
+  const goPage = (p: number) => go(screens[p][0])
+
+  const addRound = () => edit(s => ({ ...s, exercises: s.exercises.map(e => members.some(m => m.id === e.id) ? addSet(e) : e) }))
+  const removeRound = () => {
+    edit(s => ({ ...s, exercises: s.exercises.map(e => members.some(m => m.id === e.id) && e.sets.length > 1
+      ? { ...e, sets: e.sets.filter((_, n) => n !== round) } : e) }))
+    setPicked(undefined)
+  }
+  const roundDone = members.some(m => m.sets[round]?.status === 'done')
+
+  const mark = (status: 'done' | 'skipped') => {
+    unlockSound()
+    update(st => {
+      const s = st.active!
+      const exercises = s.exercises.map(e => e.id !== ex!.id ? e : { ...e, sets: e.sets.map(x =>
+        x.id === set!.id ? { ...x, status, completedAt: Date.now() } : x) })
+      const n = exercises.findIndex(e => e.id === ex!.id)
+      const k = exercises[n].sets.findIndex(x => x.id === set!.id)
+      const { next, rest } = afterSet(exercises, n, k)
+      // The rest shown under a round belongs to its last exercise.
+      const group = members.map(m => exercises.find(e => e.id === m.id)!).filter(e => e.sets[k])
+      const worked = group.some(e => e.sets[k].status === 'done')
+      const closer = group[group.length - 1]
+      return { ...st, active: { ...s, exercises }, current: next,
+        timer: worked && rest ? startTimer(closer.sets[k].restSec ?? closer.restSec, Date.now()) : st.timer }
+    })
+    setPicked(undefined)
+  }
+
+  const end = (status: 'completed' | 'abandoned') => {
+    update(st => ({ ...st, active: undefined, timer: undefined, current: 0,
+      history: [finish({ ...st.active!, exercises: st.active!.exercises.map(e => ({ ...e, notes: st.notes?.[e.exerciseId] ?? e.notes })) }, status, Date.now()), ...st.history],
+      nextWorkoutId: status === 'completed'
+        ? nextInRotation(workouts.map(w => w.id), st.active!.workoutId, st.nextWorkoutId) : st.nextWorkoutId }))
+  }
+
+  const addExercise = (id: string) => {
+    const e = library.find(x => x.id === id)!
+    const blank = { weightKg: 20, reps: 10, baseKg: 20, addedKg: 0, distanceM: 20, seconds: 30 }
+    const values = Object.fromEntries(FIELDS[e.profile].map(f => [f.key, blank[f.key]]))
+    const n = session.exercises.length
+    edit(s => ({ ...s, exercises: [...s.exercises, makeExercise(e, [values, values, values])] }))
+    go(n)
+  }
+  const removeExercise = () => {
+    edit(s => ({ ...s, exercises: s.exercises.filter(e => e.id !== ex.id) }))
+    go(Math.max(0, session.exercises.indexOf(ex!) - 1))
+  }
+  const hasDone = ex?.sets.some(x => x.status === 'done')
+
+  return (
+    <div className="flex flex-col gap-4">
+      <header className="flex items-center justify-between gap-2">
+        <button className="btn" onClick={onHome}>Home</button>
+        <span className="text-dim">{session.workoutName}{ex && ` · ${page + 1} of ${screens.length}`}</span>
+        <button className="btn" onClick={() => setConfirm('finish')}>Finish</button>
+      </header>
+
+      {confirm && (
+        <div className="flex flex-col gap-2 rounded-md border border-line p-3">
+          <p>{confirm === 'finish' ? 'Finish now? Sets you have not done are recorded as skipped.' : 'Abandon this workout? Completed sets stay in your history.'}</p>
+          <div className="flex flex-wrap gap-2">
+            <button className="btn !bg-go !text-bg" onClick={() => end(confirm === 'finish' ? 'completed' : 'abandoned')}>{confirm === 'finish' ? 'Finish workout' : 'Abandon workout'}</button>
+            <button className="btn" onClick={() => setConfirm(undefined)}>Keep training</button>
+          </div>
+        </div>
+      )}
+
+      <RestBar timer={state.timer} restSec={set?.restSec ?? ex?.restSec ?? 90} update={update} />
+
+      {ex && set && <>
+        <div>
+          <h1 className="text-3xl font-extrabold leading-tight">{superset ? `Superset ${ex.superset}` : ex.name}</h1>
+          {superset
+            ? members.map(m => (
+              <details key={m.id}>
+                <summary className="min-h-10 cursor-pointer py-2"><b className="text-go">{code(m)}</b> {m.name} <span className="text-sm text-dim">· notes</span></summary>
+                <About m={m} state={state} update={update} />
+              </details>
+            ))
+            : <About m={ex} state={state} update={update} />}
+        </div>
+
+        <table className="w-full text-left">
+          <thead className="text-sm text-dim"><tr><th className="py-1 font-normal">{superset ? 'Round' : 'Set'}</th><th className="font-normal">Last time</th><th className="font-normal">Today</th><th /></tr></thead>
+          <tbody>
+            {Array.from({ length: rounds }, (_, n) => {
+              const inRound = members.filter(m => m.sets[n])
+              const closer = inRound[inRound.length - 1]
+              return (
+                <Fragment key={n}>
+                  {inRound.map(m => {
+                    const x = m.sets[n]
+                    const prev = last[m.id][n]
+                    return (
+                      <tr key={x.id} className={`${m === inRound[0] ? 'border-t border-line' : ''} ${x.id === set.id ? 'bg-card outline-2 -outline-offset-2 outline-go' : ''}`}>
+                        <td><button className="min-h-12 w-full px-2 text-left font-bold" aria-label={`Edit ${m.name} set ${n + 1}`} onClick={() => setPicked(x.id)}>{superset ? `${n + 1} · ${code(m)}` : n + 1}</button></td>
+                        <td className="text-dim">{prev ? describe(m.profile, prev) : '–'}</td>
+                        <td className="py-1">
+                          <div className="flex gap-1">
+                            {FIELDS[m.profile].map(f => (
+                              <div key={f.key} className="w-16 min-w-0 shrink text-center text-xs text-dim">
+                              <NumberField name={`${m.name} set ${n + 1} ${f.label}`} value={x.actual[f.key] ?? 0}
+                                choices={f.key === 'reps' ? CHOICES.reps : f.key === 'distanceM' ? CHOICES.metres : f.key === 'seconds' ? CHOICES.seconds : f.key !== 'weightKg' ? CHOICES.sled : m.profile === 'dumbbell' ? CHOICES.dumbbell : CHOICES.weight}
+                                onChange={v => edit(s => ({ ...s, exercises: s.exercises.map(e => e.id !== m.id ? e : { ...e, sets: e.sets.map(y => y.id === x.id ? { ...y, actual: { ...y.actual, [f.key]: v } } : y) }) }))} />
+                              {f.label}
+                              </div>
+                            ))}
+                          </div>
+                          {m.profile === 'sled_full' && <div className="text-xs text-dim">total {totalKg(x.actual)} kg</div>}
+                        </td>
+                        <td className={`pr-1 pl-1 text-right ${x.status === 'done' ? 'text-done' : 'text-dim'}`}>{x.status === 'done' ? '✓' : x.status === 'skipped' ? 'skip' : ''}</td>
+                      </tr>
+                    )
+                  })}
+                  <tr>
+                    <td colSpan={4} className="py-1">
+                      <RestField set={n + 1} value={closer.sets[n].restSec ?? closer.restSec}
+                        onChange={v => edit(s => ({ ...s, exercises: s.exercises.map(e => e.id !== closer.id ? e : { ...e, sets: e.sets.map((y, k) => k === n ? { ...y, restSec: v } : y) }) }))} />
+                    </td>
+                  </tr>
+                </Fragment>
+              )
+            })}
+          </tbody>
+        </table>
+
+        <div className="sticky bottom-0 z-10 flex flex-col bg-bg py-2">
+          {set.status === 'done'
+            ? <button className="btn min-h-16 text-lg" onClick={() => editSet(set.id, x => ({ ...x, status: 'pending', completedAt: undefined }))}>Undo completion</button>
+            : <button className="btn !bg-go !text-bg min-h-16 text-xl" onClick={() => mark('done')}>Complete {superset ? `${code(ex)}, round` : 'set'} {round + 1}</button>}
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          <button className="btn" disabled={set.status !== 'pending'} onClick={() => mark('skipped')}>Skip set</button>
+          <button className="btn" onClick={() => superset ? addRound() : editEx(addSet)}>{superset ? 'Add round' : 'Add set'}</button>
+          {superset
+            ? <button className="btn" disabled={rounds < 2 || roundDone} onClick={removeRound}>Remove round</button>
+            : <button className="btn" disabled={ex.sets.length < 2 || set.status === 'done'} onClick={() => { editEx(e => ({ ...e, sets: e.sets.filter(x => x.id !== set.id) })); setPicked(undefined) }}>Remove set</button>}
+        </div>
+      </>}
+
+      <nav className="grid grid-cols-2 gap-2">
+        <button className="btn" disabled={page <= 0} onClick={() => goPage(page - 1)}>← Previous</button>
+        <button className="btn" disabled={page >= screens.length - 1} onClick={() => goPage(page + 1)}>Next →</button>
+      </nav>
+
+      <div className="flex flex-col gap-2 border-t border-line pt-4">
+        <select id="add-exercise" className="btn" value="" onChange={e => addExercise(e.target.value)} aria-label="Add an exercise">
+          <option value="" disabled>Add an exercise…</option>
+          {library.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
+        </select>
+        {ex && <button className="btn" disabled={hasDone} onClick={removeExercise}>{hasDone ? 'Has completed sets, so it stays' : `Remove ${ex.name}`}</button>}
+        <button className="btn text-dim" onClick={() => setConfirm('abandon')}>Abandon workout</button>
+        <p className="text-sm text-dim">Changes here apply to today only. Your saved workout stays as it is.</p>
+      </div>
+    </div>
+  )
+}
+
+function About({ m, state, update }: { m: SessionExercise; state: State; update: Update }) {
+  return (
+    <>
+      {m.description && (
+        <details className="text-dim">
+          <summary className="min-h-10 cursor-pointer py-2">How to do it</summary>
+          <p>{m.description}</p>
+        </details>
+      )}
+      <label className="mt-1 block text-sm text-dim">My notes
+        <textarea id={`notes-${m.exerciseId}`} rows={2} className="mt-1 block w-full rounded-md border border-line bg-card p-2 text-base text-ink" placeholder="Seat height, grip, how it felt"
+          value={state.notes?.[m.exerciseId] ?? m.notes ?? ''}
+          onChange={e => update(s => ({ ...s, notes: { ...s.notes, [m.exerciseId]: e.target.value } }))} />
+      </label>
+    </>
+  )
+}

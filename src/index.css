@@ -1,0 +1,16 @@
+@import "tailwindcss";
+/* Gym floor at arm's length: one dark theme, big numerals, one signal colour for "do this now". */
+@theme {
+  --color-bg: #111418;
+  --color-card: #1b2027;
+  --color-line: #2e3641;
+  --color-ink: #f1f4f7;
+  --color-dim: #98a4b3;
+  --color-go: #ffc52e;
+  --color-done: #4cc38a;
+}
+:root { color-scheme: dark; }
+body { margin: 0; background: var(--color-bg); color: var(--color-ink); font-family: system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums; }
+button { touch-action: manipulation; cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--color-go); outline-offset: 2px; }
+@utility btn { @apply min-h-12 rounded-md border border-line bg-card px-4 font-semibold active:opacity-70 disabled:opacity-40; }

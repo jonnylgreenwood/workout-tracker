@@ -1,0 +1,43 @@
+# Workouts are listed in rotation order.
+# A set may have "count" (repeat it) and "rest" (seconds, overrides the exercise default).
+# Exercises sharing a "superset" letter are alternated.
+
+- id: upper-a
+  name: Upper A
+  exercises:
+    - exercise: bench
+      sets:
+        - { weightKg: 50, reps: 12, rest: 90 }
+        - { weightKg: 55, reps: 10 }
+        - { count: 2, weightKg: 60, reps: 8 }
+    - exercise: incline
+      sets: [{ count: 3, weightKg: 20, reps: 10 }]
+    - exercise: curl
+      superset: A
+      sets: [{ count: 3, weightKg: 10, reps: 12 }]
+    - exercise: tri
+      superset: A
+      sets: [{ count: 3, weightKg: 25, reps: 12 }]
+
+- id: lower-a
+  name: Lower A
+  exercises:
+    - exercise: squat
+      sets:
+        - { weightKg: 60, reps: 8 }
+        - { weightKg: 70, reps: 6 }
+        - { weightKg: 80, reps: 5 }
+    - exercise: sled
+      sets: [{ count: 4, baseKg: 20, addedKg: 40, distanceM: 20 }]
+    - exercise: plank
+      sets: [{ count: 3, seconds: 60 }]
+
+- id: upper-b
+  name: Upper B
+  exercises:
+    - exercise: pullup
+      sets: [{ count: 4, reps: 6 }]
+    - exercise: row
+      sets: [{ count: 3, weightKg: 45, reps: 10 }]
+    - exercise: incline
+      sets: [{ count: 3, weightKg: 22, reps: 8 }]

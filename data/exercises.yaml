@@ -1,0 +1,61 @@
+# One entry per exercise. The key is its permanent id: rename "name" freely, but keep the key.
+# profile: weight_reps | dumbbell | sled_full | reps | duration
+# rest: default rest in seconds
+# description: how to do it.  notes: your own cues (you can also edit these in the app).
+
+bench:
+  name: Bench press
+  profile: weight_reps
+  rest: 120
+  description: >
+    Lie on a flat bench with your feet on the floor. Lower the bar to mid-chest,
+    then press until your arms are straight.
+  notes: Pause on the chest.
+
+incline:
+  name: Incline dumbbell press
+  profile: dumbbell
+  rest: 90
+  description: Press two dumbbells from an incline bench. Weight is per dumbbell.
+
+curl:
+  name: Dumbbell curl
+  profile: dumbbell
+  rest: 60
+  description: Curl with your elbows kept at your sides. Weight is per dumbbell.
+
+tri:
+  name: Tricep extension
+  profile: weight_reps
+  rest: 60
+  description: Extend your elbows fully while keeping your upper arms still.
+
+squat:
+  name: Squat
+  profile: weight_reps
+  rest: 180
+  description: Bar across your upper back. Sit down to at least parallel, then stand up.
+
+sled:
+  name: Sled push
+  profile: sled_full
+  rest: 90
+  description: Total weight is the sled plus the plates you add.
+
+plank:
+  name: Plank
+  profile: duration
+  rest: 45
+  description: Hold a straight line from head to heels on your forearms.
+
+pullup:
+  name: Pull-up
+  profile: reps
+  rest: 120
+  description: Start from straight arms and pull until your chin is over the bar.
+
+row:
+  name: Cable row
+  profile: weight_reps
+  rest: 90
+  description: Pull the handle to your stomach without leaning back.
