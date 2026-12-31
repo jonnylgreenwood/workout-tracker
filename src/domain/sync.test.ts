@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { convertPlans, duplicateWorkout, move, toggleLink } from './builder'
+import { convertPlans, duplicateWorkout, rotation, move, toggleLink } from './builder'
 import { library, workouts } from './seed'
 import { addStarters, ensureStamps, markSent, merge, pending, stamp } from './sync'
 import type { State } from './types'
@@ -74,5 +74,18 @@ describe('changing what an exercise records', () => {
     const out = convertPlans(workouts, 'bench', 'reps')[0].items[0].sets[0]
     expect(out).toEqual({ reps: 12, rest: 90 })
     expect(convertPlans(workouts, 'bench', 'rower')[0].items[0].sets[0]).toEqual({ intensity: 50, minutes: 5, rest: 90 })
+  })
+})
+
+describe('groups and minutes', () => {
+  it('counts up numbered names and keeps the group', () => {
+    const all = [{ ...workouts[0], name: 'Handstand week 1', group: 'Inversions' }]
+    const copy = duplicateWorkout(all, all[0].id)
+    expect([copy.name, copy.group]).toEqual(['Handstand week 2', 'Inversions'])
+    expect(rotation([...all, workouts[1]])).toEqual([workouts[1]])
+  })
+  it('converts seconds to minutes', () => {
+    const w = [{ ...workouts[0], items: [{ exerciseId: 'yoga', sets: [{ seconds: 600 }] }] }]
+    expect(convertPlans(w, 'yoga', 'minutes')[0].items[0].sets[0]).toEqual({ minutes: 10 })
   })
 })

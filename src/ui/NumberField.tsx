@@ -41,7 +41,7 @@ export const CHOICES = {
   metres: range(200, 5),
   seconds: merge(range(600, 5), range(3600, 60)),
   intensity: range(100, 1),
-  minutes: range(60, 0.5),
+  minutes: merge(range(30, 0.5), range(120, 1)),
 }
 
 export function choicesFor(profile: Profile, key: FieldKey): number[] {

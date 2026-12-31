@@ -1,11 +1,11 @@
-export type Profile = 'weight_reps' | 'dumbbell' | 'sled_full' | 'reps' | 'duration' | 'rower'
+export type Profile = 'weight_reps' | 'dumbbell' | 'sled_full' | 'reps' | 'duration' | 'minutes' | 'rower'
 export type FieldKey = 'weightKg' | 'baseKg' | 'addedKg' | 'reps' | 'distanceM' | 'seconds' | 'intensity' | 'minutes'
 export type Values = Partial<Record<FieldKey, number>>
 
-export interface Exercise { id: string; name: string; profile: Profile; restSec: number; description?: string; notes?: string }
+export interface Exercise { id: string; name: string; profile: Profile; restSec: number; description?: string; notes?: string; primaryMuscles?: string; secondaryMuscles?: string }
 export type SetPlan = Values & { rest?: number }
 export interface Workout {
-  id: string; name: string; order: number
+  id: string; name: string; order: number; group?: string
   items: { exerciseId: string; sets: SetPlan[]; superset?: string }[]
 }
 

@@ -4,7 +4,8 @@ import { FIELDS, addSet, afterSet, describe, finish, makeExercise, nextInRotatio
 import type { Update } from './store'
 import { NumberField, choicesFor } from './NumberField'
 import { RestBar, unlockSound } from './RestBar'
-import { ExerciseForm } from './Builder'
+import { ExerciseForm } from './ExerciseForm'
+import { rotation } from '../domain/builder'
 import { RestField } from './RestField'
 
 /** Last time's first set for an exercise brought in mid-workout, or something sensible to start from. */
@@ -83,7 +84,7 @@ export function Active({ state, session, update, onHome }: { state: State; sessi
     update(st => ({ ...st, active: undefined, timer: undefined, current: 0,
       history: [finish({ ...st.active!, exercises: st.active!.exercises.map(e => ({ ...e, notes: st.notes?.[e.exerciseId] ?? e.notes })) }, status, Date.now()), ...st.history],
       nextWorkoutId: status === 'completed'
-        ? nextInRotation(st.workouts.map(w => w.id), st.active!.workoutId, st.nextWorkoutId) : st.nextWorkoutId }))
+        ? nextInRotation(rotation(st.workouts).map(w => w.id), st.active!.workoutId, st.nextWorkoutId) : st.nextWorkoutId }))
   }
 
   const addExercise = (id: string) => {
@@ -257,6 +258,12 @@ export function Active({ state, session, update, onHome }: { state: State; sessi
 function About({ m, state, update }: { m: SessionExercise; state: State; update: Update }) {
   return (
     <>
+      {(() => {
+        // Read from the library so muscles filled in today show straight away.
+        const info = state.library.find(e => e.id === m.exerciseId)
+        const text = [info?.primaryMuscles && `Primary: ${info.primaryMuscles}`, info?.secondaryMuscles && `Secondary: ${info.secondaryMuscles}`].filter(Boolean).join(' · ')
+        return text && <p className="text-sm text-dim">{text}</p>
+      })()}
       {m.description && (
         <details className="text-dim">
           <summary className="min-h-10 cursor-pointer py-2">How to do it</summary>

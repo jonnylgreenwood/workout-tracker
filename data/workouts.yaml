@@ -62,3 +62,86 @@
       sets: [{ reps: 10 }, { reps: 8 }, { reps: 6 }]
     - exercise: calf
       sets: [{ reps: 20 }, { reps: 15 }, { reps: 12 }, { reps: 10 }]
+
+# Three-day plan. Weights are left out, so they come from last time.
+- id: plan-legs
+  name: "Day 1: Legs"
+  exercises:
+    - exercise: warmupbike
+      sets: [{ minutes: 5 }]
+    - exercise: squat
+      sets: [{ count: 3, reps: 8, rest: 150 }]
+    - exercise: rdl
+      sets: [{ count: 3, reps: 8 }]
+    - exercise: legpress
+      superset: A
+      sets: [{ count: 3, reps: 12 }]
+    - exercise: calf
+      superset: A
+      sets: [{ count: 3, reps: 15 }]
+    - exercise: hamcurl
+      superset: B
+      sets: [{ count: 3, reps: 12 }]
+    - exercise: plank
+      superset: B
+      sets: [{ count: 3, seconds: 45 }]
+
+- id: plan-upper
+  name: "Day 2: Upper body and arms"
+  exercises:
+    - exercise: warmuprow
+      sets: [{ minutes: 5 }]
+    - exercise: bench
+      sets: [{ count: 3, reps: 8, rest: 150 }]
+    - exercise: row
+      superset: A
+      sets: [{ count: 3, reps: 10 }]
+    - exercise: shoulderpress
+      superset: A
+      sets: [{ count: 3, reps: 10 }]
+    - exercise: pulldown
+      superset: B
+      sets: [{ count: 3, reps: 10 }]
+    - exercise: cablefly
+      superset: B
+      sets: [{ count: 3, reps: 12 }]
+    - exercise: latraise
+      sets: [{ count: 3, reps: 12, rest: 60 }]
+    - exercise: curl
+      superset: C
+      sets: [{ count: 3, reps: 12 }]
+    - exercise: tri
+      superset: C
+      sets: [{ count: 3, reps: 12 }]
+
+- id: plan-full
+  name: "Day 3: Full body"
+  exercises:
+    - exercise: warmupbike
+      sets: [{ minutes: 5 }]
+    - exercise: deadlift
+      sets: [{ count: 3, reps: 5 }]
+    - exercise: incline
+      superset: A
+      sets: [{ count: 3, reps: 10 }]
+    - exercise: pulldown
+      superset: A
+      sets: [{ count: 3, reps: 10 }]
+    - exercise: bulgarian
+      superset: B
+      sets: [{ count: 3, reps: 10 }]
+    - exercise: latraise
+      superset: B
+      sets: [{ count: 3, reps: 15 }]
+    - exercise: legext
+      superset: C
+      sets: [{ count: 3, reps: 12 }]
+    - exercise: plank
+      superset: C
+      sets: [{ count: 3, seconds: 45 }]
+    - exercise: hammercurl
+      superset: D
+      sets: [{ count: 2, reps: 12 }]
+    - exercise: tri
+      superset: D
+      sets: [{ count: 2, reps: 12 }]

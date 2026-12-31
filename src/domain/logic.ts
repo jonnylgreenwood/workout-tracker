@@ -6,6 +6,7 @@ export const FIELDS: Record<Profile, { key: FieldKey; label: string; step: numbe
   sled_full: [{ key: 'baseKg', label: 'sled kg', step: 5 }, { key: 'addedKg', label: 'plates kg', step: 5 }, { key: 'distanceM', label: 'metres', step: 5 }],
   reps: [{ key: 'reps', label: 'reps', step: 1 }],
   duration: [{ key: 'seconds', label: 'seconds', step: 5 }],
+  minutes: [{ key: 'minutes', label: 'min', step: 0.5 }],
   rower: [{ key: 'intensity', label: 'intensity', step: 1 }, { key: 'minutes', label: 'min', step: 0.5 }],
 }
 
@@ -17,6 +18,7 @@ export function describe(profile: Profile, v: Values): string {
   switch (profile) {
     case 'sled_full': return `${totalKg(v)} kg × ${v.distanceM ?? 0} m`
     case 'reps': return `${v.reps ?? 0} reps`
+    case 'minutes': return `${v.minutes ?? 0} min`
     case 'rower': return `${v.intensity ?? 0} × ${v.minutes ?? 0} min`
     case 'duration': return `${v.seconds ?? 0} s`
     default: return `${v.weightKg ?? 0} kg × ${v.reps ?? 0}`

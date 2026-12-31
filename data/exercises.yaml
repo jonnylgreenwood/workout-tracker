@@ -1,6 +1,6 @@
 # Starting content for a new device. After that, edit exercises and workouts in the app.
 # One entry per exercise. The key is its permanent id: rename "name" freely, but keep the key.
-# profile: weight_reps | dumbbell | sled_full | reps | duration | rower
+# profile: weight_reps | dumbbell | sled_full | reps | duration | minutes | rower
 # rest: default rest in seconds
 # description: how to do it.  notes: your own cues (you can also edit these in the app).
 
@@ -111,3 +111,57 @@ rower:
   profile: rower
   rest: 60
   description: Record intensity (0 to 100) and time in minutes.
+
+warmupbike:
+  name: Bike warm-up
+  profile: minutes
+  rest: 0
+  description: Easy pace.
+
+warmuprow:
+  name: Rower warm-up
+  profile: minutes
+  rest: 0
+  description: Easy pace.
+
+rdl:
+  name: Romanian deadlift
+  profile: weight_reps
+  rest: 90
+  description: Soft knees, flat back. Push your hips back until you feel your hamstrings, then stand up.
+
+deadlift:
+  name: Deadlift
+  profile: weight_reps
+  rest: 150
+  description: Bar close to your shins, back flat, push the floor away. Reset before each rep.
+
+shoulderpress:
+  name: Dumbbell shoulder press
+  profile: dumbbell
+  rest: 90
+  description: Seated with back support. Press up without arching your lower back.
+
+pulldown:
+  name: Lat pulldown
+  profile: weight_reps
+  rest: 90
+  description: Pull the bar to your upper chest, elbows down towards your sides.
+
+cablefly:
+  name: Cable fly
+  profile: weight_reps
+  rest: 90
+  description: Slight bend in the elbows. Bring your hands together in a wide arc.
+
+latraise:
+  name: Dumbbell lateral raise
+  profile: dumbbell
+  rest: 90
+  description: Raise to shoulder height with soft elbows, then lower slowly.
+
+hammercurl:
+  name: Hammer curl
+  profile: dumbbell
+  rest: 90
+  description: Palms facing each other, elbows by your sides.
