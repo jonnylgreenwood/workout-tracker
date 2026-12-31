@@ -51,14 +51,26 @@ export function addSet(ex: SessionExercise): SessionExercise {
   return { ...ex, sets: [...ex.sets, newSet(last?.actual ?? {}, last?.restSec ?? ex.restSec)] }
 }
 
-/** Most recent completed values for this exercise, matched by set position. Never invents missing sets. */
-export function previousSets(history: Session[], exerciseId: string, profile?: Profile): (Values | undefined)[] {
+/** The sets from the most recent time this exercise was done, matched by position. */
+function lastSets(history: Session[], exerciseId: string, profile?: Profile): SessionSet[] {
   for (const s of [...history].sort((a, b) => b.startedAt - a.startedAt)) {
     const sets = s.exercises.filter(e => e.exerciseId === exerciseId && (!profile || e.profile === profile)).flatMap(e => e.sets)
-    if (sets.some(x => x.status === 'done')) return sets.map(x => x.status === 'done' ? x.actual : undefined)
+    if (sets.some(x => x.status === 'done')) return sets
   }
   return []
 }
+
+/** Most recent completed values for this exercise. Never invents missing sets. */
+export function previousSets(history: Session[], exerciseId: string, profile?: Profile): (Values | undefined)[] {
+  return lastSets(history, exerciseId, profile).map(x => x.status === 'done' ? x.actual : undefined)
+}
+
+export function previousFailed(history: Session[], exerciseId: string, profile?: Profile): boolean[] {
+  return lastSets(history, exerciseId, profile).map(x => x.status === 'done' && !!x.failed)
+}
+
+/** Failing a rep only means something where reps are counted. */
+export const countsReps = (profile: Profile) => FIELDS[profile].some(f => f.key === 'reps')
 
 const hasPending = (e: SessionExercise) => e.sets.some(s => s.status === 'pending')
 

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Session, SessionExercise, SessionSet, State } from '../domain/types'
-import { FIELDS, addSet } from '../domain/logic'
+import { FIELDS, addSet, countsReps } from '../domain/logic'
 import { NumberField, choicesFor } from './NumberField'
 import type { Update } from './store'
 
@@ -39,6 +39,11 @@ export function PastSession({ state, update, id, onDone }: { state: State; updat
                   {f.label}
                 </div>
               ))}
+              {countsReps(e.profile) && (
+                <button aria-pressed={!!x.failed} aria-label={`${e.name} set ${n + 1} failed a rep`}
+                  className={`mb-4 h-11 w-11 shrink-0 rounded-md border text-xs ${x.failed ? 'border-go bg-go font-bold text-bg' : 'border-line text-dim'}`}
+                  onClick={() => changeSet(e.id, x.id, y => ({ ...y, failed: !y.failed }))}>Fail</button>
+              )}
               <button aria-pressed={x.status === 'done'} aria-label={`${e.name} set ${n + 1} done`} className={`mb-4 h-11 w-16 shrink-0 rounded-md border border-line text-sm ${x.status === 'done' ? 'text-done' : 'text-dim'}`}
                 onClick={() => changeSet(e.id, x.id, y => ({ ...y, status: y.status === 'done' ? 'skipped' : 'done' }))}>{x.status === 'done' ? '✓ done' : 'skipped'}</button>
               <button className="mb-4 h-11 w-8 shrink-0 text-xl text-dim" aria-label={`Delete ${e.name} set ${n + 1}`}

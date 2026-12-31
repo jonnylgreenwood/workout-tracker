@@ -1,5 +1,5 @@
 import { describe as suite, expect, it } from 'vitest'
-import { addSet, adjustTimer, afterSet, finish, nextInRotation, pages, pauseTimer, previousSets, remainingMs, resumeTimer, startSession, startTimer, totalKg, upNext, removeFromSession, swapInSession } from './logic'
+import { addSet, adjustTimer, afterSet, finish, nextInRotation, pages, pauseTimer, previousSets, previousFailed, remainingMs, resumeTimer, startSession, startTimer, totalKg, upNext, removeFromSession, swapInSession } from './logic'
 import { library, workouts } from './seed'
 import { load } from './load'
 
@@ -110,5 +110,14 @@ suite('changing exercises mid-workout', () => {
     const s = upper(); s.exercises[2].sets[0].status = 'done'; s.exercises[3].sets[0].status = 'done'
     const out = swapInSession(s.exercises, s.exercises[2].id, other, {})
     expect(upNext(out, pages(out).at(-1)!)).toEqual({ n: 3, k: 1 })
+  })
+})
+
+suite('failed reps', () => {
+  it('shows with last time and is not carried into a new session', () => {
+    const s = upper(); s.exercises[0].sets[0] = { ...s.exercises[0].sets[0], status: 'done', failed: true }
+    const history = [finish(s, 'completed', 2000)]
+    expect(previousFailed(history, 'bench')[0]).toBe(true)
+    expect(startSession(workouts[0], library, 5000, history).exercises[0].sets[0].failed).toBeUndefined()
   })
 })

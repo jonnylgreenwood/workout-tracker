@@ -12,6 +12,8 @@ export interface Workout {
 export type SetStatus = 'pending' | 'done' | 'skipped'
 export interface SessionSet {
   id: string; prescribed: Values; actual: Values; status: SetStatus; completedAt?: number; restSec?: number
+  /** A rep would not go up. Recorded for information; nothing is adjusted because of it. */
+  failed?: boolean
 }
 /** Snapshot of the exercise at the time of training, so later edits never change history. */
 export interface SessionExercise {

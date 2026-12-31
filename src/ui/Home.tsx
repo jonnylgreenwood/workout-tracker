@@ -73,7 +73,7 @@ function Past({ s, onEdit }: { s: Session; onEdit: () => void }) {
       {s.exercises.map(e => (
         <div key={e.id} className="mt-2">
           <div className="font-semibold">{e.name}</div>
-          <div className="text-sm text-dim">{e.sets.map(x => x.status === 'done' ? describe(e.profile, x.actual) : 'skipped').join(', ')}</div>
+          <div className="text-sm text-dim">{e.sets.map(x => x.status === 'done' ? `${describe(e.profile, x.actual)}${x.failed ? ' F' : ''}` : 'skipped').join(', ')}</div>
         </div>
       ))}
       <button className="btn mt-3" onClick={onEdit}>Edit or delete</button>

@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from 'react'
 import type { Exercise, Session, SessionExercise, SessionSet, State, Values } from '../domain/types'
-import { FIELDS, addSet, afterSet, describe, finish, makeExercise, nextInRotation, pages, previousSets, startTimer, totalKg, upNext, removeFromSession, swapInSession } from '../domain/logic'
+import { FIELDS, addSet, afterSet, describe, finish, makeExercise, nextInRotation, pages, previousSets, previousFailed, countsReps, startTimer, totalKg, upNext, removeFromSession, swapInSession } from '../domain/logic'
 import type { Update } from './store'
 import { NumberField, choicesFor } from './NumberField'
 import { RestBar, unlockSound } from './RestBar'
@@ -49,6 +49,7 @@ export function Active({ state, session, update, onHome }: { state: State; sessi
   const round = ex && set ? ex.sets.indexOf(set) : 0
   const code = (m: SessionExercise) => `${m.superset}${members.indexOf(m) + 1}`
   const last = Object.fromEntries(members.map(m => [m.id, previousSets(state.history, m.exerciseId, m.profile)]))
+  const lastFailed = Object.fromEntries(members.map(m => [m.id, previousFailed(state.history, m.exerciseId, m.profile)]))
   const goPage = (p: number) => go(screens[p][0])
 
   const addRound = () => edit(s => ({ ...s, exercises: s.exercises.map(e => members.some(m => m.id === e.id) ? addSet(e) : e) }))
@@ -186,7 +187,7 @@ export function Active({ state, session, update, onHome }: { state: State; sessi
                     return (
                       <tr key={x.id} className={`${m === inRound[0] ? 'border-t border-line' : ''} ${x.id === set.id ? 'bg-card outline-2 -outline-offset-2 outline-go' : ''}`}>
                         <td><button className="min-h-12 w-full px-2 text-left font-bold" aria-label={`Edit ${m.name} set ${n + 1}`} onClick={() => setPicked(x.id)}>{superset ? `${n + 1} · ${code(m)}` : n + 1}</button></td>
-                        <td className="text-dim">{prev ? describe(m.profile, prev) : '–'}</td>
+                        <td className="text-dim">{prev ? describe(m.profile, prev) : '–'}{lastFailed[m.id][n] && <b className="text-go"> F</b>}</td>
                         <td className="py-1">
                           <div className="flex gap-1">
                             {FIELDS[m.profile].map(f => (
@@ -200,7 +201,12 @@ export function Active({ state, session, update, onHome }: { state: State; sessi
                           </div>
                           {m.profile === 'sled_full' && <div className="text-xs text-dim">total {totalKg(x.actual)} kg</div>}
                         </td>
-                        <td className={`pr-1 pl-1 text-right ${x.status === 'done' ? 'text-done' : 'text-dim'}`}>{x.status === 'done' ? '✓' : x.status === 'skipped' ? 'skip' : ''}</td>
+                        <td className={`pr-1 pl-1 text-right ${x.status === 'done' ? 'text-done' : 'text-dim'}`}>{x.status === 'done' ? '✓' : x.status === 'skipped' ? 'skip' : ''}
+                          {countsReps(m.profile) && (
+                            <button aria-pressed={!!x.failed} aria-label={`${m.name} set ${n + 1} failed a rep`}
+                              className={`mt-1 block h-9 w-11 rounded-md border text-xs ${x.failed ? 'border-go bg-go font-bold text-bg' : 'border-line text-dim'}`}
+                              onClick={() => edit(s => ({ ...s, exercises: s.exercises.map(e => e.id !== m.id ? e : { ...e, sets: e.sets.map(y => y.id === x.id ? { ...y, failed: !y.failed } : y) }) }))}>Fail</button>
+                          )}</td>
                       </tr>
                     )
                   })}
@@ -215,6 +221,7 @@ export function Active({ state, session, update, onHome }: { state: State; sessi
             })}
           </tbody>
         </table>
+        {members.some(m => countsReps(m.profile)) && <p className="text-sm text-dim">Tap Fail if a rep would not go up. Enter the full reps you managed.</p>}
 
         <div className="sticky bottom-0 z-10 flex flex-col bg-bg py-2">
           {set.status === 'done'
