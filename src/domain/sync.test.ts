@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { duplicateWorkout, move, toggleLink } from './builder'
+import { convertPlans, duplicateWorkout, move, toggleLink } from './builder'
 import { library, workouts } from './seed'
 import { addStarters, ensureStamps, markSent, merge, pending, stamp } from './sync'
 import type { State } from './types'
@@ -35,7 +35,7 @@ describe('sync', () => {
     const sync = server()
     const a = fresh()
     sync(stamp(a, { ...a, workouts: a.workouts.slice(1) }, 100))
-    expect(sync(fresh()).workouts.map(w => w.id)).toEqual(['lower-a', 'upper-b', 'pt-lower-body'])
+    expect(sync(fresh()).workouts.map(w => w.id)).toEqual(workouts.slice(1).map(w => w.id))
   })
   it('keeps a change made while sending', () => {
     const s = rename(fresh(), 'one', 100)
@@ -66,5 +66,13 @@ describe('new starting content', () => {
     const a = fresh()
     const deleted = stamp(a, { ...a, workouts: a.workouts.filter(w => w.id !== 'pt-lower-body') }, 100)
     expect(addStarters(deleted, library, workouts).workouts.some(w => w.id === 'pt-lower-body')).toBe(false)
+  })
+})
+
+describe('changing what an exercise records', () => {
+  it('keeps what still applies, including rest', () => {
+    const out = convertPlans(workouts, 'bench', 'reps')[0].items[0].sets[0]
+    expect(out).toEqual({ reps: 12, rest: 90 })
+    expect(convertPlans(workouts, 'bench', 'rower')[0].items[0].sets[0]).toEqual({ intensity: 50, minutes: 5, rest: 90 })
   })
 })

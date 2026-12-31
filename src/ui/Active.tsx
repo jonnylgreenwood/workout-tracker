@@ -1,10 +1,17 @@
 import { Fragment, useEffect, useState } from 'react'
-import type { Session, SessionExercise, SessionSet, State } from '../domain/types'
-import { FIELDS, addSet, afterSet, describe, finish, makeExercise, nextInRotation, pages, previousSets, startTimer, totalKg, upNext } from '../domain/logic'
+import type { Exercise, Session, SessionExercise, SessionSet, State, Values } from '../domain/types'
+import { FIELDS, addSet, afterSet, describe, finish, makeExercise, nextInRotation, pages, previousSets, startTimer, totalKg, upNext, removeFromSession, swapInSession } from '../domain/logic'
 import type { Update } from './store'
 import { NumberField, choicesFor } from './NumberField'
 import { RestBar, unlockSound } from './RestBar'
+import { ExerciseForm } from './Builder'
 import { RestField } from './RestField'
+
+/** Last time's first set for an exercise brought in mid-workout, or something sensible to start from. */
+function firstValues(e: Exercise, history: Session[]): Values {
+  const blank = { weightKg: 20, reps: 10, baseKg: 20, addedKg: 0, distanceM: 20, seconds: 30, intensity: 50, minutes: 5 }
+  return previousSets(history, e.id, e.profile).find(Boolean) ?? Object.fromEntries(FIELDS[e.profile].map(f => [f.key, blank[f.key]]))
+}
 
 export function Active({ state, session, update, onHome }: { state: State; session: Session; update: Update; onHome: () => void }) {
   const i = Math.max(0, Math.min(state.current, session.exercises.length - 1))
@@ -41,7 +48,7 @@ export function Active({ state, session, update, onHome }: { state: State; sessi
   const rounds = Math.max(0, ...members.map(m => m.sets.length))
   const round = ex && set ? ex.sets.indexOf(set) : 0
   const code = (m: SessionExercise) => `${m.superset}${members.indexOf(m) + 1}`
-  const last = Object.fromEntries(members.map(m => [m.id, previousSets(state.history, m.exerciseId)]))
+  const last = Object.fromEntries(members.map(m => [m.id, previousSets(state.history, m.exerciseId, m.profile)]))
   const goPage = (p: number) => go(screens[p][0])
 
   const addRound = () => edit(s => ({ ...s, exercises: s.exercises.map(e => members.some(m => m.id === e.id) ? addSet(e) : e) }))
@@ -80,17 +87,41 @@ export function Active({ state, session, update, onHome }: { state: State; sessi
 
   const addExercise = (id: string) => {
     const e = state.library.find(x => x.id === id)!
-    const blank = { weightKg: 20, reps: 10, baseKg: 20, addedKg: 0, distanceM: 20, seconds: 30 }
-    const values = Object.fromEntries(FIELDS[e.profile].map(f => [f.key, blank[f.key]]))
+    const values = firstValues(e, state.history)
     const n = session.exercises.length
     edit(s => ({ ...s, exercises: [...s.exercises, makeExercise(e, [values, values, values])] }))
     go(n)
   }
-  const removeExercise = () => {
-    edit(s => ({ ...s, exercises: s.exercises.filter(e => e.id !== ex.id) }))
-    go(Math.max(0, session.exercises.indexOf(ex!) - 1))
+  const [changing, setChanging] = useState<string>()
+  const [creating, setCreating] = useState(false)
+  const target = session.exercises.find(e => e.id === changing)
+
+  const close = () => { setChanging(undefined); setCreating(false); setPicked(undefined) }
+  const rearrange = (exercises: SessionExercise[], show: number) => {
+    edit(s => ({ ...s, exercises }))
+    update(s => ({ ...s, current: Math.max(0, show) }))
+    close()
   }
-  const hasDone = ex?.sets.some(x => x.status === 'done')
+  const swap = (e: Exercise) => {
+    const list = swapInSession(session.exercises, changing!, e, firstValues(e, state.history))
+    rearrange(list, list.findIndex(x => !session.exercises.some(old => old.id === x.id)))
+  }
+  const addAfter = (e: Exercise) => {
+    const at = session.exercises.findIndex(x => x.id === changing)
+    const end = target?.superset ? session.exercises.reduce((last, x, n) => x.superset === target.superset ? n : last, at) : at
+    const values = firstValues(e, state.history)
+    const list = [...session.exercises.slice(0, end + 1), makeExercise(e, [values, values, values]), ...session.exercises.slice(end + 1)]
+    rearrange(list, end + 1)
+  }
+  const remove = () => {
+    const at = session.exercises.findIndex(x => x.id === changing)
+    const list = removeFromSession(session.exercises, changing!)
+    rearrange(list, Math.min(at, list.length - 1))
+  }
+
+  if (target && creating) return <ExerciseForm onCancel={() => setCreating(false)}
+    onSave={e => { update(s => ({ ...s, library: [...s.library, e] })); swap(e) }} />
+
 
   return (
     <div className="flex flex-col gap-4">
@@ -110,16 +141,32 @@ export function Active({ state, session, update, onHome }: { state: State; sessi
         </div>
       )}
 
+      {target && (
+        <section aria-label={`Change ${target.name}`} className="flex flex-col gap-2 rounded-md border border-go p-3">
+          <h2 className="font-bold">Change {target.name}</h2>
+          <ExercisePicker label="Swap it for…" library={state.library} onPick={swap} />
+          <ExercisePicker label="Add another after it…" library={state.library} onPick={addAfter} />
+          <button className="btn" onClick={() => setCreating(true)}>Create a new exercise and swap it in</button>
+          <button className="btn" onClick={remove}>Remove it from today</button>
+          <button className="btn text-dim" onClick={close}>Cancel</button>
+          <p className="text-sm text-dim">Sets you have already done are kept.</p>
+        </section>
+      )}
+
       <RestBar timer={state.timer} restSec={set?.restSec ?? ex?.restSec ?? 90} update={update} />
 
       {ex && set && <>
         <div>
-          <h1 className="text-3xl font-extrabold leading-tight">{superset ? `Superset ${ex.superset}` : ex.name}</h1>
+          <div className="flex items-start justify-between gap-2">
+            <h1 className="min-w-0 text-3xl font-extrabold leading-tight">{superset ? `Superset ${ex.superset}` : ex.name}</h1>
+            {!superset && <button className="btn shrink-0" onClick={() => setChanging(ex.id)}>Change</button>}
+          </div>
           {superset
             ? members.map(m => (
               <details key={m.id}>
-                <summary className="min-h-10 cursor-pointer py-2"><b className="text-go">{code(m)}</b> {m.name} <span className="text-sm text-dim">· notes</span></summary>
+                <summary className="min-h-10 cursor-pointer py-2"><b className="text-go">{code(m)}</b> {m.name} <span className="text-sm text-dim">· notes, change</span></summary>
                 <About m={m} state={state} update={update} />
+                <button className="btn my-2" onClick={() => setChanging(m.id)}>Change {m.name}</button>
               </details>
             ))
             : <About m={ex} state={state} update={update} />}
@@ -193,7 +240,6 @@ export function Active({ state, session, update, onHome }: { state: State; sessi
           <option value="" disabled>Add an exercise…</option>
           {state.library.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
         </select>
-        {ex && <button className="btn" disabled={hasDone} onClick={removeExercise}>{hasDone ? 'Has completed sets, so it stays' : `Remove ${ex.name}`}</button>}
         <button className="btn text-dim" onClick={() => setConfirm('abandon')}>Abandon workout</button>
         <p className="text-sm text-dim">Changes here apply to today only. Your saved workout stays as it is.</p>
       </div>
@@ -216,5 +262,14 @@ function About({ m, state, update }: { m: SessionExercise; state: State; update:
           onChange={e => update(s => ({ ...s, notes: { ...s.notes, [m.exerciseId]: e.target.value } }))} />
       </label>
     </>
+  )
+}
+
+function ExercisePicker({ label, library, onPick }: { label: string; library: Exercise[]; onPick: (e: Exercise) => void }) {
+  return (
+    <select aria-label={label} className="btn" value="" onChange={e => onPick(library.find(x => x.id === e.target.value)!)}>
+      <option value="" disabled>{label}</option>
+      {[...library].sort((a, b) => a.name.localeCompare(b.name)).map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
+    </select>
   )
 }

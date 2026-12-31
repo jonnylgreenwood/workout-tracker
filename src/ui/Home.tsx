@@ -4,7 +4,7 @@ import { describe, startSession } from '../domain/logic'
 import { newWorkout, duplicateWorkout } from '../domain/builder'
 import type { Update } from './store'
 
-export function Home({ state, update, onOpen, onEdit }: { state: State; update: Update; onOpen: () => void; onEdit: (id: string) => void }) {
+export function Home({ state, update, onOpen, onEdit, onEditPast }: { state: State; update: Update; onOpen: () => void; onEdit: (id: string) => void; onEditPast: (id: string) => void }) {
   const { library, workouts } = state
   const [copied, setCopied] = useState('')
   const next = workouts.find(w => w.id === state.nextWorkoutId) ?? workouts[0]
@@ -51,7 +51,7 @@ export function Home({ state, update, onOpen, onEdit }: { state: State; update: 
       <section className="flex flex-col gap-2">
         <h2 className="font-bold">History</h2>
         {state.history.length === 0 && <p className="text-dim">Finished workouts appear here.</p>}
-        {state.history.slice(0, 20).map(s => <Past key={s.id} s={s} />)}
+        {state.history.slice(0, 20).map(s => <Past key={s.id} s={s} onEdit={() => onEditPast(s.id)} />)}
       </section>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -62,7 +62,7 @@ export function Home({ state, update, onOpen, onEdit }: { state: State; update: 
   )
 }
 
-function Past({ s }: { s: Session }) {
+function Past({ s, onEdit }: { s: Session; onEdit: () => void }) {
   const done = s.exercises.flatMap(e => e.sets).filter(x => x.status === 'done').length
   const mins = Math.round(((s.endedAt ?? s.startedAt) - s.startedAt) / 60000)
   return (
@@ -76,6 +76,7 @@ function Past({ s }: { s: Session }) {
           <div className="text-sm text-dim">{e.sets.map(x => x.status === 'done' ? describe(e.profile, x.actual) : 'skipped').join(', ')}</div>
         </div>
       ))}
+      <button className="btn mt-3" onClick={onEdit}>Edit or delete</button>
     </details>
   )
 }

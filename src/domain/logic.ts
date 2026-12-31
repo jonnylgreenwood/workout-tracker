@@ -6,6 +6,7 @@ export const FIELDS: Record<Profile, { key: FieldKey; label: string; step: numbe
   sled_full: [{ key: 'baseKg', label: 'sled kg', step: 5 }, { key: 'addedKg', label: 'plates kg', step: 5 }, { key: 'distanceM', label: 'metres', step: 5 }],
   reps: [{ key: 'reps', label: 'reps', step: 1 }],
   duration: [{ key: 'seconds', label: 'seconds', step: 5 }],
+  rower: [{ key: 'intensity', label: 'intensity', step: 1 }, { key: 'minutes', label: 'min', step: 0.5 }],
 }
 
 export const uid = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
@@ -16,6 +17,7 @@ export function describe(profile: Profile, v: Values): string {
   switch (profile) {
     case 'sled_full': return `${totalKg(v)} kg × ${v.distanceM ?? 0} m`
     case 'reps': return `${v.reps ?? 0} reps`
+    case 'rower': return `${v.intensity ?? 0} × ${v.minutes ?? 0} min`
     case 'duration': return `${v.seconds ?? 0} s`
     default: return `${v.weightKg ?? 0} kg × ${v.reps ?? 0}`
   }
@@ -34,8 +36,9 @@ export function makeExercise(ex: Exercise, sets: SetPlan[], superset?: string): 
 export function startSession(w: Workout, library: Exercise[], now: number, history: Session[] = []): Session {
   return { id: uid(), workoutId: w.id, workoutName: w.name, startedAt: now, status: 'active',
     exercises: w.items.filter(i => library.some(e => e.id === i.exerciseId)).map(i => {
-      const last = previousSets(history, i.exerciseId)
-      return makeExercise(library.find(e => e.id === i.exerciseId)!, i.sets.map((s, n) => {
+      const ex = library.find(e => e.id === i.exerciseId)!
+      const last = previousSets(history, ex.id, ex.profile)
+      return makeExercise(ex, i.sets.map((s, n) => {
         const { weightKg, ...plan } = s
         return { ...last[n], ...plan, ...(weightKg ? { weightKg } : {}) }
       }), i.superset)
@@ -49,9 +52,9 @@ export function addSet(ex: SessionExercise): SessionExercise {
 }
 
 /** Most recent completed values for this exercise, matched by set position. Never invents missing sets. */
-export function previousSets(history: Session[], exerciseId: string): (Values | undefined)[] {
+export function previousSets(history: Session[], exerciseId: string, profile?: Profile): (Values | undefined)[] {
   for (const s of [...history].sort((a, b) => b.startedAt - a.startedAt)) {
-    const sets = s.exercises.filter(e => e.exerciseId === exerciseId).flatMap(e => e.sets)
+    const sets = s.exercises.filter(e => e.exerciseId === exerciseId && (!profile || e.profile === profile)).flatMap(e => e.sets)
     if (sets.some(x => x.status === 'done')) return sets.map(x => x.status === 'done' ? x.actual : undefined)
   }
   return []
@@ -112,4 +115,27 @@ export function pages(exercises: SessionExercise[]): number[][] {
     if (e.superset) seen.set(e.superset, out[out.length - 1])
   })
   return out
+}
+
+const isPending = (x: SessionSet) => x.status === 'pending'
+
+/** Drops an exercise from today's session. Anything already done or skipped is kept. */
+export function removeFromSession(list: SessionExercise[], id: string): SessionExercise[] {
+  return list.flatMap(e => {
+    if (e.id !== id) return [e]
+    const kept = e.sets.filter(x => !isPending(x))
+    return kept.some(x => x.status === 'done') ? [{ ...e, superset: undefined, sets: kept }] : []
+  })
+}
+
+/** Puts another exercise in the same place, with as many sets as were left to do. */
+export function swapInSession(list: SessionExercise[], id: string, ex: Exercise, values: Values): SessionExercise[] {
+  const at = list.findIndex(e => e.id === id)
+  const old = list[at]
+  // In a superset, rounds already gone by are marked skipped so the two stay in step.
+  const gone = old.superset ? old.sets.filter(x => !isPending(x)).length : 0
+  const left = Math.max(1, old.sets.filter(isPending).length)
+  const next = makeExercise(ex, Array.from({ length: gone + left }, () => values), old.superset)
+  next.sets = next.sets.map((x, n) => n < gone ? { ...x, status: 'skipped' } : x)
+  return [...list.slice(0, at), ...removeFromSession([old], id), next, ...list.slice(at + 1)]
 }

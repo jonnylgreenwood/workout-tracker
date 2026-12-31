@@ -39,13 +39,17 @@ export const CHOICES = {
   reps: range(100, 1),
   sled: range(400, 2.5),
   metres: range(200, 5),
-  seconds: range(600, 5),
+  seconds: merge(range(600, 5), range(3600, 60)),
+  intensity: range(100, 1),
+  minutes: range(60, 0.5),
 }
 
 export function choicesFor(profile: Profile, key: FieldKey): number[] {
   if (key === 'reps') return CHOICES.reps
   if (key === 'distanceM') return CHOICES.metres
   if (key === 'seconds') return CHOICES.seconds
+  if (key === 'intensity') return CHOICES.intensity
+  if (key === 'minutes') return CHOICES.minutes
   if (key !== 'weightKg') return CHOICES.sled
   return profile === 'dumbbell' ? CHOICES.dumbbell : CHOICES.weight
 }

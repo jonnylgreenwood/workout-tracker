@@ -1,5 +1,5 @@
-export type Profile = 'weight_reps' | 'dumbbell' | 'sled_full' | 'reps' | 'duration'
-export type FieldKey = 'weightKg' | 'baseKg' | 'addedKg' | 'reps' | 'distanceM' | 'seconds'
+export type Profile = 'weight_reps' | 'dumbbell' | 'sled_full' | 'reps' | 'duration' | 'rower'
+export type FieldKey = 'weightKg' | 'baseKg' | 'addedKg' | 'reps' | 'distanceM' | 'seconds' | 'intensity' | 'minutes'
 export type Values = Partial<Record<FieldKey, number>>
 
 export interface Exercise { id: string; name: string; profile: Profile; restSec: number; description?: string; notes?: string }

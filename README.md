@@ -17,7 +17,9 @@ Done: gym screen, workout and exercise builder, history, Supabase sign-in and sy
 Sync stores one row per exercise, workout, finished session and note. The newest edit wins.
 A workout in progress stays on the device doing it until it is finished.
 
-Not yet: restore/CSV export, editing history, automatic advance settings, exercise timer,
+Also: swap or remove exercises mid-workout, edit or delete past workouts.
+
+Not yet: restore/CSV export, automatic advance settings, exercise timer,
 lb units, activities.
 
 data/*.yaml is only the starting content for a new device; edit workouts in the app.

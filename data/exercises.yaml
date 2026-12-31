@@ -1,6 +1,6 @@
 # Starting content for a new device. After that, edit exercises and workouts in the app.
 # One entry per exercise. The key is its permanent id: rename "name" freely, but keep the key.
-# profile: weight_reps | dumbbell | sled_full | reps | duration
+# profile: weight_reps | dumbbell | sled_full | reps | duration | rower
 # rest: default rest in seconds
 # description: how to do it.  notes: your own cues (you can also edit these in the app).
 
@@ -105,3 +105,9 @@ calf:
   name: Calf raise machine
   profile: weight_reps
   rest: 90
+
+rower:
+  name: Rowing machine
+  profile: rower
+  rest: 60
+  description: Record intensity (0 to 100) and time in minutes.

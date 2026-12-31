@@ -37,7 +37,9 @@ export function addStarters(s: State, library: State['library'], workouts: State
   const unseen = <T extends { id: string }>(kind: Kind, have: T[], all: T[]) =>
     all.filter(x => !s.stamps[`${kind}:${x.id}`] && !have.some(h => h.id === x.id))
   return { ...s, library: [...s.library, ...unseen('exercise', s.library, library)],
-    workouts: [...s.workouts, ...unseen('workout', s.workouts, workouts)] }
+    // New arrivals go to the end of the list, in the order they were written.
+    workouts: [...s.workouts, ...unseen('workout', s.workouts, workouts)
+      .map((w, n) => ({ ...w, order: Math.max(-1, ...s.workouts.map(x => x.order)) + 1 + n }))] }
 }
 
 function put<T extends { id: string }>(list: T[], id: string, value: T | undefined): T[] {

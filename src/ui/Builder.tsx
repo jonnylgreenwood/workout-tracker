@@ -1,14 +1,13 @@
 import { useState } from 'react'
 import type { Exercise, Profile, SetPlan, State, Workout } from '../domain/types'
 import { FIELDS, totalKg, uid } from '../domain/logic'
-import { move, normalise, toggleLink } from '../domain/builder'
+import { STARTING, convertPlans, move, normalise, toggleLink } from '../domain/builder'
 import { CHOICES, NumberField, REST_CHOICES, choicesFor } from './NumberField'
 import type { Update } from './store'
 
 const PROFILES: Record<Profile, string> = {
-  weight_reps: 'Weight and reps', dumbbell: 'Dumbbells and reps', sled_full: 'Sled: base, plates, distance', reps: 'Reps only', duration: 'Time',
+  weight_reps: 'Weight and reps', dumbbell: 'Dumbbells and reps', sled_full: 'Sled: base, plates, distance', reps: 'Reps only', duration: 'Time', rower: 'Rower: intensity and time',
 }
-const STARTING: SetPlan = { weightKg: 0, reps: 10, baseKg: 20, addedKg: 0, distanceM: 20, seconds: 30 }
 const input = 'mt-1 block min-h-12 w-full rounded-md border border-line bg-card px-3 text-base text-ink'
 
 export function Builder({ state, update, id, onDone }: { state: State; update: Update; id: string; onDone: () => void }) {
@@ -29,7 +28,11 @@ export function Builder({ state, update, id, onDone }: { state: State; update: U
   if (form) return <ExerciseForm exercise={form === 'new' ? undefined : form} onCancel={() => setForm(undefined)}
     onSave={ex => {
       const isNew = form === 'new'
-      update(s => ({ ...s, library: isNew ? [...s.library, ex] : s.library.map(e => e.id === ex.id ? ex : e) }))
+      update(s => {
+        const old = s.library.find(e => e.id === ex.id)
+        return { ...s, library: isNew ? [...s.library, ex] : s.library.map(e => e.id === ex.id ? ex : e),
+          workouts: old && old.profile !== ex.profile ? convertPlans(s.workouts, ex.id, ex.profile) : s.workouts }
+      })
       if (isNew) addExercise(ex)
       setForm(undefined)
     }} />
@@ -109,18 +112,18 @@ export function Builder({ state, update, id, onDone }: { state: State; update: U
   )
 }
 
-function ExerciseForm({ exercise, onSave, onCancel }: { exercise?: Exercise; onSave: (e: Exercise) => void; onCancel: () => void }) {
+export function ExerciseForm({ exercise, onSave, onCancel }: { exercise?: Exercise; onSave: (e: Exercise) => void; onCancel: () => void }) {
   const [ex, setEx] = useState<Exercise>(exercise ?? { id: uid(), name: '', profile: 'weight_reps', restSec: 90 })
   return (
     <form className="flex flex-col gap-3" onSubmit={e => { e.preventDefault(); if (ex.name.trim()) onSave({ ...ex, name: ex.name.trim() }) }}>
       <h1 className="text-2xl font-extrabold">{exercise ? 'Exercise details' : 'New exercise'}</h1>
       <label className="text-sm text-dim">Name<input id="ex-name" required className={input} value={ex.name} onChange={e => setEx({ ...ex, name: e.target.value })} /></label>
       <label className="text-sm text-dim">What you record
-        {/* Fixed after creation, because past results are stored in these fields. */}
-        <select id="ex-profile" className={input} disabled={!!exercise} value={ex.profile} onChange={e => setEx({ ...ex, profile: e.target.value as Profile })}>
+        <select id="ex-profile" className={input} value={ex.profile} onChange={e => setEx({ ...ex, profile: e.target.value as Profile })}>
           {Object.entries(PROFILES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
       </label>
+      {exercise && ex.profile !== exercise.profile && <p className="text-sm text-go">Saved workouts will switch to the new fields. Past workouts stay as recorded.</p>}
       <div className="text-sm text-dim">Default rest, seconds
         <div className="mt-1 w-24"><NumberField name="Default rest, seconds" value={ex.restSec} choices={CHOICES.rest} onChange={v => setEx({ ...ex, restSec: v })} /></div>
       </div>

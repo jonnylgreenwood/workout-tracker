@@ -1,5 +1,5 @@
-import { uid } from './logic'
-import type { Workout } from './types'
+import { FIELDS, uid } from './logic'
+import type { Profile, SetPlan, Workout } from './types'
 
 type Item = Workout['items'][number]
 
@@ -36,4 +36,16 @@ export function move(items: Item[], n: number, by: -1 | 1): Item[] {
   const [item] = out.splice(n, 1)
   out.splice(to, 0, { ...item, superset: undefined })
   return normalise(out)
+}
+
+/** What a new set starts with. A weight of 0 means "fill in from last time". */
+export const STARTING: SetPlan = { weightKg: 0, reps: 10, baseKg: 20, addedKg: 0, distanceM: 20, seconds: 30, intensity: 50, minutes: 5 }
+
+/** Rewrites the planned sets when an exercise changes what it records, keeping whatever still applies. */
+export function convertPlans(workouts: Workout[], exerciseId: string, profile: Profile): Workout[] {
+  return workouts.map(w => !w.items.some(i => i.exerciseId === exerciseId) ? w : { ...w, items: w.items.map(i =>
+    i.exerciseId !== exerciseId ? i : { ...i, sets: i.sets.map(set => ({
+      ...Object.fromEntries(FIELDS[profile].map(f => [f.key, set[f.key] ?? STARTING[f.key]])),
+      ...(set.rest !== undefined ? { rest: set.rest } : {}),
+    })) }) })
 }

@@ -1,5 +1,5 @@
 import { describe as suite, expect, it } from 'vitest'
-import { addSet, adjustTimer, afterSet, finish, nextInRotation, pages, pauseTimer, previousSets, remainingMs, resumeTimer, startSession, startTimer, totalKg, upNext } from './logic'
+import { addSet, adjustTimer, afterSet, finish, nextInRotation, pages, pauseTimer, previousSets, remainingMs, resumeTimer, startSession, startTimer, totalKg, upNext, removeFromSession, swapInSession } from './logic'
 import { library, workouts } from './seed'
 import { load } from './load'
 
@@ -88,5 +88,27 @@ suite('starting values', () => {
     const next = startSession(blank, library, 5000, history).exercises[0].sets
     expect(next[0].actual).toEqual({ weightKg: 52.5, reps: 15 })
     expect(next[1].actual).toEqual({ reps: 10 })
+  })
+})
+
+suite('changing exercises mid-workout', () => {
+  const other = library.find(e => e.id === 'row')!
+  it('swaps in place', () => {
+    const s = upper()
+    const out = swapInSession(s.exercises, s.exercises[0].id, other, { weightKg: 30, reps: 8 })
+    expect(out.map(e => e.exerciseId)).toEqual(['row', 'incline', 'curl', 'tri'])
+    expect(out[0].sets).toHaveLength(4)
+  })
+  it('keeps done sets when swapping or removing', () => {
+    const s = upper(); s.exercises[0].sets[0].status = 'done'
+    const out = swapInSession(s.exercises, s.exercises[0].id, other, {})
+    expect(out.slice(0, 2).map(e => [e.exerciseId, e.sets.length])).toEqual([['bench', 1], ['row', 3]])
+    expect(removeFromSession(s.exercises, s.exercises[0].id)[0].sets).toHaveLength(1)
+    expect(removeFromSession(s.exercises, s.exercises[1].id).map(e => e.exerciseId)).toEqual(['bench', 'curl', 'tri'])
+  })
+  it('keeps a superset in step after a swap', () => {
+    const s = upper(); s.exercises[2].sets[0].status = 'done'; s.exercises[3].sets[0].status = 'done'
+    const out = swapInSession(s.exercises, s.exercises[2].id, other, {})
+    expect(upNext(out, pages(out).at(-1)!)).toEqual({ n: 3, k: 1 })
   })
 })
